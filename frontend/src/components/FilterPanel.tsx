@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { X, SlidersHorizontal } from "lucide-react";
 import { formatPrice } from "../utils/formatPrice";
 
@@ -32,6 +33,9 @@ export function FilterPanel({
   isOpen,
   onClose
 }: FilterPanelProps) {
+  // Desktop and mobile are mounted together; native radio names must be independent.
+  const stopsGroupId = useId();
+
   const handleStopsChange = (stops: FilterState["stops"]) => {
     onChange({ ...filters, stops });
   };
@@ -72,7 +76,7 @@ export function FilterPanel({
     });
   };
 
-  const panelContent = (
+  const panelContent = (stopGroupName: string) => (
     <div className="flex flex-col h-full bg-white dark:bg-slate-900 p-6">
       {/* Header */}
       <div className="flex justify-between items-center pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -106,7 +110,7 @@ export function FilterPanel({
               >
                 <input
                   type="radio"
-                  name="stops"
+                  name={stopGroupName}
                   checked={filters.stops === option.id}
                   onChange={() => handleStopsChange(option.id as FilterState["stops"])}
                   className="w-4 h-4 text-primary focus:ring-primary border-slate-300 dark:border-slate-700 dark:bg-slate-800"
@@ -211,11 +215,13 @@ export function FilterPanel({
     <>
       {/* Desktop Sidebar Layout */}
       <div className="hidden lg:block w-72 flex-shrink-0 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm sticky top-6">
-        {panelContent}
+        {panelContent(`${stopsGroupId}-desktop`)}
       </div>
 
       {/* Mobile Drawer Slide-up Sheet */}
       <div
+        inert={!isOpen}
+        aria-hidden={!isOpen}
         className={`fixed inset-0 z-50 lg:hidden transition-opacity duration-300 ${
           isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
@@ -235,13 +241,15 @@ export function FilterPanel({
           </div>
 
           <button
+            type="button"
+            aria-label="Close filters"
             onClick={onClose}
             className="absolute top-4 right-4 p-2 bg-slate-100 dark:bg-slate-850 hover:bg-slate-200 rounded-full cursor-pointer text-slate-500"
           >
             <X className="w-4 h-4" />
           </button>
 
-          <div className="flex-1 overflow-hidden">{panelContent}</div>
+          <div className="flex-1 overflow-hidden">{panelContent(`${stopsGroupId}-mobile`)}</div>
         </div>
       </div>
     </>
