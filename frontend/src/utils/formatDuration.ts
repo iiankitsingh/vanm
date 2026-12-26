@@ -1,19 +1,20 @@
-/**
- * Formats an ISO 8601 duration string (e.g., PT2H30M) into a user-friendly string (e.g., "2h 30m")
- */
+import { parseISODuration } from "./parseISODuration.ts";
+
+/** Formats the same elapsed duration used by results ordering. */
 export function formatDuration(duration: string): string {
-  const regex = /PT(?:(\d+)H)?(?:(\d+)M)?/;
-  const matches = duration.match(regex);
-  if (!matches) return duration;
+  const minutes = parseISODuration(duration);
+  if (!Number.isFinite(minutes)) return duration;
 
-  const hours = matches[1] ? parseInt(matches[1], 10) : 0;
-  const minutes = matches[2] ? parseInt(matches[2], 10) : 0;
+  // Display millisecond precision at most; preserve the legacy h/m labels.
+  const totalMs = Math.round(minutes * 60_000);
+  if (!Number.isSafeInteger(totalMs)) return duration;
+  const hours = Math.floor(totalMs / 3_600_000);
+  const remainingMinutes = Math.floor((totalMs % 3_600_000) / 60_000);
+  const seconds = (totalMs % 60_000) / 1000;
 
-  if (hours > 0 && minutes > 0) {
-    return `${hours}h ${minutes}m`;
-  } else if (hours > 0) {
-    return `${hours}h 0m`;
-  } else {
-    return `${minutes}m`;
-  }
+  const parts: string[] = [];
+  if (hours > 0) parts.push(`${hours}h`);
+  if (hours > 0 || remainingMinutes > 0 || seconds === 0) parts.push(`${remainingMinutes}m`);
+  if (seconds > 0) parts.push(`${seconds}s`);
+  return parts.join(" ");
 }

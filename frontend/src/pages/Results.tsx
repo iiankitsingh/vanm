@@ -8,7 +8,7 @@ import { FlightCard } from "../components/FlightCard";
 import { PriceCalendar } from "../components/PriceCalendar";
 import { SearchForm } from "../components/SearchForm";
 import type { FlightSearchParams } from "../types/amadeus";
-import { parseISODuration } from "../utils/parseISODuration";
+import { compareTripDurations, tripDurationMinutes } from "../utils/parseISODuration";
 import { getDepartureHour } from "../utils/getDepartureHour";
 import { ArrowLeft, SlidersHorizontal, AlertCircle, RefreshCw } from "lucide-react";
 
@@ -185,13 +185,7 @@ export function Results({ onNavigate }: ResultsProps) {
     if (currentSort === "cheapest") {
       filtered.sort((a, b) => parseFloat(a.price.total) - parseFloat(b.price.total));
     } else if (currentSort === "fastest") {
-      filtered.sort((a, b) => {
-        const aOutbound = parseISODuration(a.itineraries[0].duration);
-        const aReturn = a.itineraries[1] ? parseISODuration(a.itineraries[1].duration) : 0;
-        const bOutbound = parseISODuration(b.itineraries[0].duration);
-        const bReturn = b.itineraries[1] ? parseISODuration(b.itineraries[1].duration) : 0;
-        return aOutbound + aReturn - (bOutbound + bReturn);
-      });
+      filtered.sort((a, b) => compareTripDurations(a.itineraries, b.itineraries));
     } else if (currentSort === "best") {
       // Custom heuristic: Price in INR + Total travel duration in minutes * 10
       filtered.sort((a, b) => {
@@ -201,16 +195,12 @@ export function Results({ onNavigate }: ResultsProps) {
         let bPrice = parseFloat(b.price.total);
         if (b.price.currency === "EUR") bPrice = bPrice * 91;
 
-        const aDuration =
-          parseISODuration(a.itineraries[0].duration) +
-          (a.itineraries[1] ? parseISODuration(a.itineraries[1].duration) : 0);
-        const bDuration =
-          parseISODuration(b.itineraries[0].duration) +
-          (b.itineraries[1] ? parseISODuration(b.itineraries[1].duration) : 0);
+        const aDuration = tripDurationMinutes(a.itineraries);
+        const bDuration = tripDurationMinutes(b.itineraries);
 
         const aScore = aPrice + aDuration * 10;
         const bScore = bPrice + bDuration * 10;
-        return aScore - bScore;
+        return aScore === bScore ? 0 : aScore - bScore;
       });
     }
 
