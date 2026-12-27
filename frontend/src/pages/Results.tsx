@@ -11,6 +11,7 @@ import { SearchForm } from "../components/SearchForm";
 import type { FlightSearchParams } from "../types/amadeus";
 import { compareTripDurations, tripDurationMinutes } from "../utils/parseISODuration";
 import { getDepartureHour } from "../utils/getDepartureHour";
+import { compareDemoPrices, demoInrAmount, DEMO_EUR_TO_INR } from "../utils/formatPrice";
 import { localDateLabel } from "../utils/localDate";
 import { ArrowLeft, SlidersHorizontal, AlertCircle, RefreshCw } from "lucide-react";
 
@@ -62,11 +63,9 @@ export function Results({ search, onNavigate }: ResultsProps) {
   // Calculate pricing min/max dynamically from actual results
   const priceRange = useMemo(() => {
     if (offers.length === 0) return { min: 0, max: 100000 };
-    const prices = offers.map((o) => {
-      let val = parseFloat(o.price.total);
-      if (o.price.currency === "EUR") val = val * 91;
-      return val;
-    });
+    const prices = offers.map((o) => demoInrAmount(o.price.total, o.price.currency))
+      .filter((price): price is number => price !== undefined);
+    if (prices.length === 0) return { min: 0, max: 100000 };
     return {
       min: Math.floor(Math.min(...prices)),
       max: Math.ceil(Math.max(...prices))
@@ -147,9 +146,9 @@ export function Results({ search, onNavigate }: ResultsProps) {
 
     // B. Apply Filter: Max Price
     filtered = filtered.filter((offer) => {
-      let priceVal = parseFloat(offer.price.total);
-      if (offer.price.currency === "EUR") priceVal = priceVal * 91;
-      return priceVal <= filters.maxPrice;
+      const priceVal = demoInrAmount(offer.price.total, offer.price.currency);
+      // Noncomparable prices stay visible, labeled in their own currency or unavailable.
+      return priceVal === undefined || priceVal <= filters.maxPrice;
     });
 
     // C. Apply Filter: Departure Times
@@ -176,17 +175,17 @@ export function Results({ search, onNavigate }: ResultsProps) {
 
     // E. Apply Sort Option
     if (currentSort === "cheapest") {
-      filtered.sort((a, b) => parseFloat(a.price.total) - parseFloat(b.price.total));
+      filtered.sort((a, b) => compareDemoPrices(a.price, b.price));
     } else if (currentSort === "fastest") {
       filtered.sort((a, b) => compareTripDurations(a.itineraries, b.itineraries));
     } else if (currentSort === "best") {
       // Custom heuristic: Price in INR + Total travel duration in minutes * 10
       filtered.sort((a, b) => {
-        let aPrice = parseFloat(a.price.total);
-        if (a.price.currency === "EUR") aPrice = aPrice * 91;
-
-        let bPrice = parseFloat(b.price.total);
-        if (b.price.currency === "EUR") bPrice = bPrice * 91;
+        const aPrice = demoInrAmount(a.price.total, a.price.currency);
+        const bPrice = demoInrAmount(b.price.total, b.price.currency);
+        if (aPrice === undefined || bPrice === undefined) {
+          return compareDemoPrices(a.price, b.price);
+        }
 
         const aDuration = tripDurationMinutes(a.itineraries);
         const bDuration = tripDurationMinutes(b.itineraries);
@@ -312,6 +311,14 @@ export function Results({ search, onNavigate }: ResultsProps) {
                 onChange={setCurrentSort}
                 resultsCount={processedOffers.length}
               />
+
+              {(offers.some(o => o.price.currency === "EUR") ||
+                offers.some(o => demoInrAmount(o.price.total, o.price.currency) === undefined)) && (
+                <p className="text-xs text-slate-600 dark:text-slate-300 px-1">
+                  EUR prices use a fixed demo rate of {DEMO_EUR_TO_INR} INR per EUR, not a live exchange quote.
+                  Prices without a comparable INR amount appear last in Cheapest and Best, and are not affected by the INR price filter.
+                </p>
+              )}
 
               {/* Flight Offers List */}
               <div className="space-y-6">

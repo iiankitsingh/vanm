@@ -37,7 +37,7 @@ A premium, fully functional flight search web application modelled on Skyscanner
 - **Dynamic Search Details**: Native date pickers, class of travel select, and count controls for up to 9 adults.
 - **Cheapest Date Price Calendar**: A horizontal 5-week pricing strip showing surrounding cheaper (green), mid-range (amber), or expensive (red) days.
 - **Rich Results Filtering**: Filter flights by stops count, max price slider, departure time of day, and airlines checkbox listings.
-- **Multi-criteria Sorting**: Sort flight cards instantly by Cheapest, Fastest, or Best (price-to-time ratio) options.
+- **Multi-criteria Sorting**: Sort flight cards instantly by Cheapest, Fastest, or Best (price-to-time ratio) options. In the demo, EUR and INR use one fixed illustrative conversion for display, cheapest/best rankings, and the INR price filter. This is not a live exchange-rate quote. Other currency amounts remain in their original currency and unavailable amounts are labeled explicitly; neither is included in the INR range or filter, and both appear after comparable prices in price rankings.
 - **Dark Mode Support**: Styled using Tailwind CSS v4, respecting system-wide `prefers-color-scheme` settings.
 
 ---
