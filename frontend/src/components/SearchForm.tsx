@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useAirportSearch } from "../hooks/useAirportSearch";
+import { formatLocalDate } from "../utils/localDate";
 import type { FlightSearchParams, AmadeusLocation } from "../types/amadeus";
 import { MapPin, Calendar, Users, ChevronDown, RefreshCw } from "lucide-react";
 
@@ -27,7 +28,7 @@ export function SearchForm({ initialParams, onSubmit }: SearchFormProps) {
   const { results: destinationResults, loading: destinationLoading, error: destinationError } = useAirportSearch(destinationInput);
 
   // Dates
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = formatLocalDate(new Date());
   const [departureDate, setDepartureDate] = useState(initialParams?.departureDate || todayStr);
   const [returnDate, setReturnDate] = useState(initialParams?.returnDate || "");
 

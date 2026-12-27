@@ -10,6 +10,7 @@ import { SearchForm } from "../components/SearchForm";
 import type { FlightSearchParams } from "../types/amadeus";
 import { compareTripDurations, tripDurationMinutes } from "../utils/parseISODuration";
 import { getDepartureHour } from "../utils/getDepartureHour";
+import { localDateLabel } from "../utils/localDate";
 import { ArrowLeft, SlidersHorizontal, AlertCircle, RefreshCw } from "lucide-react";
 
 interface ResultsProps {
@@ -225,17 +226,8 @@ export function Results({ search, onNavigate }: ResultsProps) {
               {queryParams.originName || queryParams.origin} to {queryParams.destinationName || queryParams.destination}
             </h2>
             <p className="text-xs text-slate-300 font-semibold mt-0.5">
-              {new Date(queryParams.departureDate).toLocaleDateString([], {
-                month: "short",
-                day: "numeric",
-                year: "numeric"
-              })}
-              {queryParams.returnDate &&
-                ` — ${new Date(queryParams.returnDate).toLocaleDateString([], {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric"
-                })}`}
+              {localDateLabel(queryParams.departureDate)}
+              {queryParams.returnDate && ` — ${localDateLabel(queryParams.returnDate)}`}
               {` • ${queryParams.adults} Adult${queryParams.adults > 1 ? "s" : ""} • ${
                 queryParams.travelClass.charAt(0) + queryParams.travelClass.slice(1).toLowerCase()
               }`}

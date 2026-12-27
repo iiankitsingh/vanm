@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { getFlightDates } from "../api";
 import type { FlightDateOffer } from "../types/amadeus";
 import { formatPrice } from "../utils/formatPrice";
+import { calendarDays as makeCalendarDays, formatLocalDate } from "../utils/localDate";
 
 interface PriceCalendarProps {
   origin: string;
@@ -46,31 +47,8 @@ export function PriceCalendar({ origin, destination, departureDate, onSelectDate
     };
   }, [origin, destination]);
 
-  // Generate 35 days (5 weeks) centered around the departure date
-  const calendarDays = (() => {
-    const days: Date[] = [];
-    const baseDate = new Date(departureDate);
-    if (isNaN(baseDate.getTime())) return [];
-
-    // Start 7 days before baseDate
-    const startDate = new Date(baseDate);
-    startDate.setDate(baseDate.getDate() - 7);
-
-    // Make sure we don't display past days relative to today
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    if (startDate < today) {
-      startDate.setTime(today.getTime());
-    }
-
-    for (let i = 0; i < 35; i++) {
-      const d = new Date(startDate);
-      d.setDate(startDate.getDate() + i);
-      days.push(d);
-    }
-    return days;
-  })();
+  // Develop the strip in local calendar dates, not UTC timestamps.
+  const calendarDays = makeCalendarDays(departureDate);
 
   // Map dates to pricing
   const datePriceMap = new Map<string, number>();
@@ -109,10 +87,6 @@ export function PriceCalendar({ origin, destination, departureDate, onSelectDate
     } else {
       return "bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-800 dark:bg-rose-950/20 dark:hover:bg-rose-950/30 dark:border-rose-900/50 dark:text-rose-400";
     }
-  };
-
-  const formatDateString = (date: Date) => {
-    return date.toISOString().split("T")[0];
   };
 
   // Scroll current selected date into view on mount or change
@@ -173,7 +147,7 @@ export function PriceCalendar({ origin, destination, departureDate, onSelectDate
         className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar snap-x scroll-smooth"
       >
         {calendarDays.map((day) => {
-          const dateStr = formatDateString(day);
+          const dateStr = formatLocalDate(day);
           const isSelected = dateStr === departureDate;
           const priceVal = datePriceMap.get(dateStr);
           const dayName = day.toLocaleDateString([], { weekday: "short" });
@@ -184,6 +158,7 @@ export function PriceCalendar({ origin, destination, departureDate, onSelectDate
             <button
               key={dateStr}
               data-selected={isSelected}
+              data-date={dateStr}
               onClick={() => onSelectDate(dateStr)}
               className={`flex-shrink-0 w-20 py-2.5 border rounded-xl flex flex-col items-center justify-between transition-all duration-200 snap-center active:scale-95 ${getCellColorClass(
                 priceVal,

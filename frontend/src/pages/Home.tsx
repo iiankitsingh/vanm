@@ -3,6 +3,7 @@ import { SearchForm } from "../components/SearchForm";
 import { getInspiration } from "../api";
 import type { InspirationOffer, FlightSearchParams } from "../types/amadeus";
 import { formatPrice } from "../utils/formatPrice";
+import { formatLocalDate } from "../utils/localDate";
 import { Compass, PlaneTakeoff, ExternalLink } from "lucide-react";
 
 interface HomeProps {
@@ -84,11 +85,10 @@ export function Home({ onNavigate }: HomeProps) {
   };
 
   const handleCardClick = (destinationCode: string) => {
-    const today = new Date();
-    // Default departure date to 30 days from now
+    // Default departure to 30 local calendar days from now.
     const departure = new Date();
-    departure.setDate(today.getDate() + 30);
-    const departStr = departure.toISOString().split("T")[0];
+    departure.setDate(departure.getDate() + 30);
+    const departStr = formatLocalDate(departure);
 
     const query = new URLSearchParams({
       from: "BOM",

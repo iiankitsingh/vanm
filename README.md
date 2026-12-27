@@ -124,6 +124,8 @@ The frontend test exercises the built application using only synthetic airport
 responses, including out-of-order success/error, short input, repeated query,
 empty results, and independent origin/destination choices. A second regression
 verifies same-page route/date updates, old response cancellation, retry and browser history.
+The third checks that date-only form defaults, calendar labels, result headers and
+submitted date strings agree in east/west local time zones.
 The tests intercept all
 API requests and blocks non-local network access; it needs no Amadeus account,
 keys, real fare data, backend or booking.
@@ -135,6 +137,7 @@ VITE_API_BASE=http://localhost:8787 npm run build
 python -m pip install playwright==1.66.1
 CHROME_EXECUTABLE="/path/to/Chrome" python tests/airport_search_browser.py
 CHROME_EXECUTABLE="/path/to/Chrome" python tests/flight_search_browser.py
+CHROME_EXECUTABLE="/path/to/Chrome" python tests/calendar_date_browser.py
 ```
 
 ## 📖 Additional Docs
