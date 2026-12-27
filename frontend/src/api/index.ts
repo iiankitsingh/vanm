@@ -18,7 +18,7 @@ export async function searchAirports(keyword: string, signal?: AbortSignal): Pro
   return json.data || [];
 }
 
-export async function searchFlights(params: FlightSearchParams): Promise<FlightOffer[]> {
+export async function searchFlights(params: FlightSearchParams, signal?: AbortSignal): Promise<FlightOffer[]> {
   const query = new URLSearchParams({
     origin: params.origin,
     destination: params.destination,
@@ -32,7 +32,7 @@ export async function searchFlights(params: FlightSearchParams): Promise<FlightO
     query.set("returnDate", params.returnDate);
   }
 
-  const response = await fetch(`${API_BASE}/api/flights?${query.toString()}`);
+  const response = await fetch(`${API_BASE}/api/flights?${query.toString()}`, { signal });
   if (!response.ok) {
     const text = await response.text();
     let errMessage = `Flight search failed (${response.status})`;

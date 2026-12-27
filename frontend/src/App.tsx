@@ -2,8 +2,12 @@ import { useState, useEffect } from "react";
 import { Home } from "./pages/Home";
 import { Results } from "./pages/Results";
 
+function readLocation() {
+  return window.location.pathname + window.location.search;
+}
+
 function App() {
-  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+  const [currentUrl, setCurrentUrl] = useState(readLocation);
 
   useEffect(() => {
     if (window.location.pathname.includes('meta-glass')) {
@@ -20,14 +24,13 @@ function App() {
       
       const fullUrl = redirectPath + (redirectSearch || "");
       window.history.replaceState({}, "", fullUrl);
-      const pathPart = redirectPath.split("?")[0];
-      setCurrentPath(pathPart);
+      setCurrentUrl(readLocation());
     }
   }, []);
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentPath(window.location.pathname);
+      setCurrentUrl(readLocation());
     };
 
     window.addEventListener("popstate", handlePopState);
@@ -38,18 +41,19 @@ function App() {
 
   const handleNavigate = (newUrl: string) => {
     window.history.pushState({}, "", newUrl);
-    // Extract path part (before '?')
-    const pathPart = newUrl.split("?")[0];
-    setCurrentPath(pathPart);
+    setCurrentUrl(readLocation());
   };
 
   // Render Results if pathname ends with "/results", else Home
+  const queryIndex = currentUrl.indexOf("?");
+  const currentPath = queryIndex < 0 ? currentUrl : currentUrl.slice(0, queryIndex);
+  const search = queryIndex < 0 ? "" : currentUrl.slice(queryIndex + 1);
   const isResultsPage = currentPath.endsWith("/results") || currentPath.endsWith("/results/");
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans transition-colors duration-300">
       {isResultsPage ? (
-        <Results onNavigate={handleNavigate} />
+        <Results search={search} onNavigate={handleNavigate} />
       ) : (
         <Home onNavigate={handleNavigate} />
       )}

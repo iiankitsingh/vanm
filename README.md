@@ -118,11 +118,13 @@ Make sure you have Node.js and NPM/Yarn installed on your machine.
 
 ---
 
-## Local airport-autocomplete regression
+## Local search regressions
 
 The frontend test exercises the built application using only synthetic airport
 responses, including out-of-order success/error, short input, repeated query,
-empty results, and independent origin/destination choices. It intercepts all
+empty results, and independent origin/destination choices. A second regression
+verifies same-page route/date updates, old response cancellation, retry and browser history.
+The tests intercept all
 API requests and blocks non-local network access; it needs no Amadeus account,
 keys, real fare data, backend or booking.
 
@@ -132,6 +134,7 @@ npm test
 VITE_API_BASE=http://localhost:8787 npm run build
 python -m pip install playwright==1.66.1
 CHROME_EXECUTABLE="/path/to/Chrome" python tests/airport_search_browser.py
+CHROME_EXECUTABLE="/path/to/Chrome" python tests/flight_search_browser.py
 ```
 
 ## 📖 Additional Docs

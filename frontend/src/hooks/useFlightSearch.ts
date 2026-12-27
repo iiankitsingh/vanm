@@ -1,41 +1,39 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import type { FlightOffer, FlightSearchParams } from "../types/amadeus";
 import { searchFlights } from "../api";
 
-export function useFlightSearch(params: FlightSearchParams | null) {
-  const [offers, setOffers] = useState<FlightOffer[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const EMPTY_OFFERS: FlightOffer[] = [];
+interface FlightRequest {
+  params: FlightSearchParams | null;
+  revision: number;
+}
+interface FlightResponse {
+  request: FlightRequest;
+  offers: FlightOffer[];
+  error: string | null;
+}
 
-  const fetchOffers = useCallback(async (searchParams: FlightSearchParams) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await searchFlights(searchParams);
-      setOffers(data);
-    } catch (err: any) {
-      setError(err.message || "Failed to load flight offers");
-      setOffers([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+export function useFlightSearch(params: FlightSearchParams | null) {
+  const [revision, setRevision] = useState(0);
+  const request = useMemo(() => ({ params, revision }), [params, revision]);
+  const [response, setResponse] = useState<FlightResponse | null>(null);
 
   useEffect(() => {
-    if (params) {
-      fetchOffers(params);
-    } else {
-      setOffers([]);
-      setLoading(false);
-      setError(null);
-    }
-  }, [params, fetchOffers]);
+    if (!request.params) return;
+    const controller = new AbortController();
+    searchFlights(request.params, controller.signal).then(offers => {
+      if (!controller.signal.aborted) setResponse({ request, offers, error: null });
+    }).catch((err: unknown) => {
+      if (!controller.signal.aborted) {
+        setResponse({ request, offers: EMPTY_OFFERS,
+          error: err instanceof Error ? err.message : "Failed to load flight offers" });
+      }
+    });
+    return () => controller.abort();
+  }, [request]);
 
-  const refetch = useCallback(() => {
-    if (params) {
-      fetchOffers(params);
-    }
-  }, [params, fetchOffers]);
-
-  return { offers, loading, error, refetch };
+  const refetch = useCallback(() => setRevision(value => value + 1), []);
+  if (!params) return { offers: EMPTY_OFFERS, loading: false, error: null, refetch };
+  if (response?.request !== request) return { offers: EMPTY_OFFERS, loading: true, error: null, refetch };
+  return { offers: response.offers, loading: false, error: response.error, refetch };
 }

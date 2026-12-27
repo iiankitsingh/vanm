@@ -13,13 +13,14 @@ import { getDepartureHour } from "../utils/getDepartureHour";
 import { ArrowLeft, SlidersHorizontal, AlertCircle, RefreshCw } from "lucide-react";
 
 interface ResultsProps {
+  search: string;
   onNavigate: (path: string) => void;
 }
 
-export function Results({ onNavigate }: ResultsProps) {
+export function Results({ search, onNavigate }: ResultsProps) {
   // Parse search params from URL
   const queryParams = useMemo(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(search);
     return {
       origin: params.get("from") || "",
       originName: params.get("fromName") || "",
@@ -31,7 +32,7 @@ export function Results({ onNavigate }: ResultsProps) {
       travelClass: (params.get("cabin") || "ECONOMY") as FlightSearchParams["travelClass"],
       tripType: params.get("tripType") || "one-way"
     };
-  }, [window.location.search]);
+  }, [search]);
 
   // Construct structured params for the hook
   const searchParams: FlightSearchParams | null = useMemo(() => {
@@ -112,7 +113,7 @@ export function Results({ onNavigate }: ResultsProps) {
 
   // Callback to update URL departure date when PriceCalendar is clicked
   const handleSelectDate = (newDate: string) => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(search);
     params.set("depart", newDate);
     onNavigate(`/results?${params.toString()}`);
   };
