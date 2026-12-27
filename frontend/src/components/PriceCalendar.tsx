@@ -8,10 +8,11 @@ interface PriceCalendarProps {
   origin: string;
   destination: string;
   departureDate: string;
+  returnDate?: string;
   onSelectDate: (date: string) => void;
 }
 
-export function PriceCalendar({ origin, destination, departureDate, onSelectDate }: PriceCalendarProps) {
+export function PriceCalendar({ origin, destination, departureDate, returnDate, onSelectDate }: PriceCalendarProps) {
   const [dateOffers, setDateOffers] = useState<FlightDateOffer[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +127,11 @@ export function PriceCalendar({ origin, destination, departureDate, onSelectDate
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Cheapest flight dates from {origin} to {destination}
           </p>
+          {returnDate && (
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Departure dates after your return are unavailable. Edit the return date above to change it.
+            </p>
+          )}
         </div>
         {prices.length > 0 && (
           <div className="flex items-center gap-4 text-xs font-semibold">
@@ -149,6 +155,7 @@ export function PriceCalendar({ origin, destination, departureDate, onSelectDate
         {calendarDays.map((day) => {
           const dateStr = formatLocalDate(day);
           const isSelected = dateStr === departureDate;
+          const afterReturn = returnDate !== undefined && dateStr > returnDate;
           const priceVal = datePriceMap.get(dateStr);
           const dayName = day.toLocaleDateString([], { weekday: "short" });
           const dayNum = day.getDate();
@@ -159,8 +166,10 @@ export function PriceCalendar({ origin, destination, departureDate, onSelectDate
               key={dateStr}
               data-selected={isSelected}
               data-date={dateStr}
+              disabled={afterReturn}
+              title={afterReturn ? "Departure cannot be after return date" : undefined}
               onClick={() => onSelectDate(dateStr)}
-              className={`flex-shrink-0 w-20 py-2.5 border rounded-xl flex flex-col items-center justify-between transition-all duration-200 snap-center active:scale-95 ${getCellColorClass(
+              className={`disabled:opacity-40 disabled:cursor-not-allowed flex-shrink-0 w-20 py-2.5 border rounded-xl flex flex-col items-center justify-between transition-all duration-200 snap-center active:scale-95 ${getCellColorClass(
                 priceVal,
                 isSelected
               )}`}

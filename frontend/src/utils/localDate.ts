@@ -39,3 +39,17 @@ export function calendarDays(departure: string, now = new Date(), count = 35): D
     return day;
   });
 }
+
+
+// Validate the same date-only contract for form, deep-link and calendar navigation.
+// Same-day round trips are allowed; browser time zone never converts either date.
+export function travelDateProblem(departure: string, returnDate: string | undefined,
+  roundTrip: boolean, now = new Date()): string | null {
+  if (!parseLocalDate(departure)) return "Choose a valid departure date.";
+  if (departure < formatLocalDate(now)) return "Departure date cannot be in the past.";
+  if (roundTrip) {
+    if (!returnDate || !parseLocalDate(returnDate)) return "Choose a valid return date for your round trip.";
+    if (returnDate < departure) return "Return date cannot be before departure.";
+  }
+  return null;
+}

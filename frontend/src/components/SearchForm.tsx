@@ -1,18 +1,18 @@
 import { useState, useEffect, useRef } from "react";
 import { useAirportSearch } from "../hooks/useAirportSearch";
-import { formatLocalDate } from "../utils/localDate";
+import { formatLocalDate, travelDateProblem } from "../utils/localDate";
 import type { FlightSearchParams, AmadeusLocation } from "../types/amadeus";
 import { MapPin, Calendar, Users, ChevronDown, RefreshCw } from "lucide-react";
 
 interface SearchFormProps {
-  initialParams?: Partial<FlightSearchParams> & { originName?: string; destinationName?: string };
+  initialParams?: Partial<FlightSearchParams> & { originName?: string; destinationName?: string; tripType?: "one-way" | "round-trip" };
   onSubmit: (params: FlightSearchParams & { originName: string; destinationName: string }) => void;
 }
 
 export function SearchForm({ initialParams, onSubmit }: SearchFormProps) {
   // Trip type state: one-way or round-trip
   const [tripType, setTripType] = useState<"one-way" | "round-trip">(
-    initialParams?.returnDate ? "round-trip" : "one-way"
+    initialParams?.tripType ?? (initialParams?.returnDate ? "round-trip" : "one-way")
   );
 
   // Origin Airport Typeahead
@@ -54,8 +54,8 @@ export function SearchForm({ initialParams, onSubmit }: SearchFormProps) {
       if (initialParams.destination) setDestinationCode(initialParams.destination);
       if (initialParams.destinationName) setDestinationInput(initialParams.destinationName);
       if (initialParams.departureDate) setDepartureDate(initialParams.departureDate);
-      if (initialParams.returnDate) {
-        setReturnDate(initialParams.returnDate);
+      if (initialParams.tripType === "round-trip" || initialParams.returnDate) {
+        setReturnDate(initialParams.returnDate || "");
         setTripType("round-trip");
       } else {
         setReturnDate("");
@@ -118,6 +118,12 @@ export function SearchForm({ initialParams, onSubmit }: SearchFormProps) {
     }
     if (originCode === destinationCode) {
       alert("Origin and destination airports cannot be the same.");
+      return;
+    }
+
+    const dateProblem = travelDateProblem(departureDate, returnDate, tripType === "round-trip");
+    if (dateProblem) {
+      alert(dateProblem);
       return;
     }
 

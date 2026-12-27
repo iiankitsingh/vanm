@@ -12,7 +12,7 @@ import type { FlightSearchParams } from "../types/amadeus";
 import { compareTripDurations, tripDurationMinutes } from "../utils/parseISODuration";
 import { getDepartureHour } from "../utils/getDepartureHour";
 import { compareDemoPrices, demoInrAmount, DEMO_EUR_TO_INR } from "../utils/formatPrice";
-import { localDateLabel } from "../utils/localDate";
+import { localDateLabel, travelDateProblem } from "../utils/localDate";
 import { ArrowLeft, SlidersHorizontal, AlertCircle, RefreshCw } from "lucide-react";
 
 interface ResultsProps {
@@ -24,22 +24,26 @@ export function Results({ search, onNavigate }: ResultsProps) {
   // Parse search params from URL
   const queryParams = useMemo(() => {
     const params = new URLSearchParams(search);
+    const tripType = params.get("tripType") === "round-trip" ? "round-trip" : "one-way";
     return {
       origin: params.get("from") || "",
       originName: params.get("fromName") || "",
       destination: params.get("to") || "",
       destinationName: params.get("toName") || "",
       departureDate: params.get("depart") || "",
-      returnDate: params.get("return") || undefined,
+      returnDate: tripType === "round-trip" ? params.get("return") || undefined : undefined,
       adults: parseInt(params.get("adults") || "1", 10),
       travelClass: (params.get("cabin") || "ECONOMY") as FlightSearchParams["travelClass"],
-      tripType: params.get("tripType") || "one-way"
+      tripType: tripType as "one-way" | "round-trip"
     };
   }, [search]);
 
+  const dateProblem = travelDateProblem(queryParams.departureDate, queryParams.returnDate,
+    queryParams.tripType === "round-trip");
+
   // Construct structured params for the hook
   const searchParams: FlightSearchParams | null = useMemo(() => {
-    if (!queryParams.origin || !queryParams.destination || !queryParams.departureDate) {
+    if (!queryParams.origin || !queryParams.destination || dateProblem) {
       return null;
     }
     return {
@@ -51,7 +55,7 @@ export function Results({ search, onNavigate }: ResultsProps) {
       travelClass: queryParams.travelClass,
       nonStop: false // Get all flights to allow rich filtering
     };
-  }, [queryParams]);
+  }, [queryParams, dateProblem]);
 
   const { offers, loading, error, refetch } = useFlightSearch(searchParams);
 
@@ -104,6 +108,7 @@ export function Results({ search, onNavigate }: ResultsProps) {
 
   // Callback to update URL departure date when PriceCalendar is clicked
   const handleSelectDate = (newDate: string) => {
+    if (travelDateProblem(newDate, queryParams.returnDate, queryParams.tripType === "round-trip")) return;
     const params = new URLSearchParams(search);
     params.set("depart", newDate);
     onNavigate(`/results?${params.toString()}`);
@@ -256,7 +261,13 @@ export function Results({ search, onNavigate }: ResultsProps) {
 
         {/* Content list */}
         <div className="flex-1 flex flex-col space-y-6">
-          {loading ? (
+          {dateProblem ? (
+            <div role="status" className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-8 text-center">
+              <AlertCircle className="w-10 h-10 text-amber-500 mx-auto mb-3" />
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Check travel dates</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">{dateProblem} Edit your search dates above.</p>
+            </div>
+          ) : loading ? (
             // Skeleton Loader cards
             <div className="space-y-6">
               <div className="h-14 bg-slate-200 dark:bg-slate-800 rounded-2xl animate-pulse"></div>
@@ -334,6 +345,7 @@ export function Results({ search, onNavigate }: ResultsProps) {
                     origin={queryParams.origin}
                     destination={queryParams.destination}
                     departureDate={queryParams.departureDate}
+                    returnDate={queryParams.returnDate}
                     onSelectDate={handleSelectDate}
                   />
                 </div>
