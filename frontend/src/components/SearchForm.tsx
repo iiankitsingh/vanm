@@ -18,13 +18,13 @@ export function SearchForm({ initialParams, onSubmit }: SearchFormProps) {
   const [originInput, setOriginInput] = useState(initialParams?.originName || "");
   const [originCode, setOriginCode] = useState(initialParams?.origin || "");
   const [showOriginDropdown, setShowOriginDropdown] = useState(false);
-  const { results: originResults, loading: originLoading } = useAirportSearch(originInput);
+  const { results: originResults, loading: originLoading, error: originError } = useAirportSearch(originInput);
 
   // Destination Airport Typeahead
   const [destinationInput, setDestinationInput] = useState(initialParams?.destinationName || "");
   const [destinationCode, setDestinationCode] = useState(initialParams?.destination || "");
   const [showDestinationDropdown, setShowDestinationDropdown] = useState(false);
-  const { results: destinationResults, loading: destinationLoading } = useAirportSearch(destinationInput);
+  const { results: destinationResults, loading: destinationLoading, error: destinationError } = useAirportSearch(destinationInput);
 
   // Dates
   const todayStr = new Date().toISOString().split("T")[0];
@@ -222,6 +222,10 @@ export function SearchForm({ initialParams, onSubmit }: SearchFormProps) {
                 <div className="p-4 text-xs font-medium text-slate-500 text-center animate-pulse">
                   Searching airports...
                 </div>
+              ) : originError ? (
+                <div role="status" className="p-4 text-xs font-medium text-slate-500 text-center">
+                  Airport search unavailable. Try again.
+                </div>
               ) : originResults.length === 0 ? (
                 <div className="p-4 text-xs font-medium text-slate-500 text-center">
                   No airports or cities found
@@ -285,6 +289,10 @@ export function SearchForm({ initialParams, onSubmit }: SearchFormProps) {
               {destinationLoading ? (
                 <div className="p-4 text-xs font-medium text-slate-500 text-center animate-pulse">
                   Searching airports...
+                </div>
+              ) : destinationError ? (
+                <div role="status" className="p-4 text-xs font-medium text-slate-500 text-center">
+                  Airport search unavailable. Try again.
                 </div>
               ) : destinationResults.length === 0 ? (
                 <div className="p-4 text-xs font-medium text-slate-500 text-center">

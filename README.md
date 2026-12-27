@@ -33,7 +33,7 @@ A premium, fully functional flight search web application modelled on Skyscanner
 ## ✨ Features
 
 - **Trip Type Toggle**: Instantly switch between One-way and Round-trip flights.
-- **Airport Typeahead**: Debounced (300ms) airport and city location autocomplete inputs.
+- **Airport Typeahead**: Debounced (300ms) airport and city location autocomplete inputs. Obsolete requests are cancelled; only the latest query can display suggestions, and an unavailable search is distinguished from an empty result.
 - **Dynamic Search Details**: Native date pickers, class of travel select, and count controls for up to 9 adults.
 - **Cheapest Date Price Calendar**: A horizontal 5-week pricing strip showing surrounding cheaper (green), mid-range (amber), or expensive (red) days.
 - **Rich Results Filtering**: Filter flights by stops count, max price slider, departure time of day, and airlines checkbox listings.
@@ -117,6 +117,22 @@ Make sure you have Node.js and NPM/Yarn installed on your machine.
 ```
 
 ---
+
+## Local airport-autocomplete regression
+
+The frontend test exercises the built application using only synthetic airport
+responses, including out-of-order success/error, short input, repeated query,
+empty results, and independent origin/destination choices. It intercepts all
+API requests and blocks non-local network access; it needs no Amadeus account,
+keys, real fare data, backend or booking.
+
+```sh
+cd frontend
+npm test
+VITE_API_BASE=http://localhost:8787 npm run build
+python -m pip install playwright==1.66.1
+CHROME_EXECUTABLE="/path/to/Chrome" python tests/airport_search_browser.py
+```
 
 ## 📖 Additional Docs
 

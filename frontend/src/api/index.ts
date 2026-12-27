@@ -8,8 +8,8 @@ import type {
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8787";
 
-export async function searchAirports(keyword: string): Promise<AmadeusLocation[]> {
-  const response = await fetch(`${API_BASE}/api/airports?keyword=${encodeURIComponent(keyword)}`);
+export async function searchAirports(keyword: string, signal?: AbortSignal): Promise<AmadeusLocation[]> {
+  const response = await fetch(`${API_BASE}/api/airports?keyword=${encodeURIComponent(keyword)}`, { signal });
   if (!response.ok) {
     const text = await response.text();
     throw new Error(`Airport search failed (${response.status}): ${text}`);
