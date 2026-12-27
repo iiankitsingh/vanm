@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useFlightSearch } from "../hooks/useFlightSearch";
 import { FilterPanel } from "../components/FilterPanel";
+import { defaultFilters } from "../utils/defaultFilters";
 import type { FilterState } from "../components/FilterPanel";
 import { SortBar } from "../components/SortBar";
 import type { SortOption } from "../components/SortBar";
@@ -56,17 +57,7 @@ export function Results({ search, onNavigate }: ResultsProps) {
   // Sorting & Filtering State
   const [currentSort, setCurrentSort] = useState<SortOption>("cheapest");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [filters, setFilters] = useState<FilterState>({
-    stops: "all",
-    maxPrice: 100000,
-    departureTimes: {
-      morning: false,
-      afternoon: false,
-      evening: false,
-      night: false
-    },
-    airlines: []
-  });
+  const [filters, setFilters] = useState<FilterState>(() => defaultFilters());
 
   // Calculate pricing min/max dynamically from actual results
   const priceRange = useMemo(() => {
@@ -297,15 +288,19 @@ export function Results({ search, onNavigate }: ResultsProps) {
             // Empty Results State
             <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl p-12 text-center shadow-sm">
               <AlertCircle className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">No Flights Found</h3>
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">
+                {offers.length > 0 ? "No Flights Match Your Filters" : "No Flights Found"}
+              </h3>
               <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mt-2 max-w-sm mx-auto">
-                We couldn't find any flights matching your filters. Try widening your price limit or changing departure times.
+                {offers.length > 0
+                  ? "Try widening your price limit, stops or departure times for the current search."
+                  : "No offers were returned for this search. Try different dates or airports."}
               </p>
               <button
-                onClick={() => onNavigate("/")}
+                onClick={() => offers.length > 0 ? setFilters(defaultFilters(priceRange.max)) : onNavigate("/")}
                 className="mt-6 text-sm font-bold text-primary hover:text-primary-hover cursor-pointer"
               >
-                Clear all filters and search again
+                {offers.length > 0 ? "Clear filters" : "Search again"}
               </button>
             </div>
           ) : (
@@ -317,15 +312,6 @@ export function Results({ search, onNavigate }: ResultsProps) {
                 onChange={setCurrentSort}
                 resultsCount={processedOffers.length}
               />
-
-              {/* Floating Filter Button for Mobile */}
-              <button
-                onClick={() => setMobileFiltersOpen(true)}
-                className="lg:hidden fixed bottom-6 right-6 bg-primary hover:bg-primary-hover text-white font-bold py-3.5 px-6 rounded-full shadow-xl shadow-primary/25 z-40 flex items-center space-x-2 border border-primary-hover active:scale-95 transition-all cursor-pointer"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span>Filter & Sort</span>
-              </button>
 
               {/* Flight Offers List */}
               <div className="space-y-6">
@@ -349,6 +335,17 @@ export function Results({ search, onNavigate }: ResultsProps) {
           )}
         </div>
       </div>
+
+      {/* Keep mobile filters reachable when the current filters hide all offers. */}
+      {!loading && !error && offers.length > 0 && (
+        <button
+          onClick={() => setMobileFiltersOpen(true)}
+          className="lg:hidden fixed bottom-6 right-6 bg-primary hover:bg-primary-hover text-white font-bold py-3.5 px-6 rounded-full shadow-xl shadow-primary/25 z-40 flex items-center space-x-2 border border-primary-hover active:scale-95 transition-all cursor-pointer"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+          <span>Filter & Sort</span>
+        </button>
+      )}
 
       {/* Booking Mock Toast notification */}
       {toastMessage && (

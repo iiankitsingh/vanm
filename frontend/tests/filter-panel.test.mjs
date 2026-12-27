@@ -19,7 +19,8 @@ function load(relative) {
   const module = { exports: {} };
   const fromFile = createRequire(file);
   const resolve = name => name === "../utils/formatPrice"
-    ? load("../src/utils/formatPrice.ts") : fromFile(name);
+    ? load("../src/utils/formatPrice.ts") : name === "../utils/defaultFilters"
+    ? load("../src/utils/defaultFilters.ts") : fromFile(name);
   new Function("exports", "require", "module", js)(module.exports, resolve, module);
   return module.exports;
 }
@@ -64,4 +65,12 @@ test("closed mobile drawer is inert and hidden from accessibility, open drawer i
     assert.ok(drawer.includes(`aria-hidden="${!open}"`));
     assert.match(markup,/aria-label="Close filters"/);
   }
+});
+
+test("clearing filters restores the exact current price limit and independent default choices", () => {
+  const {defaultFilters}=load("../src/utils/defaultFilters.ts");
+  const a=defaultFilters(0), b=defaultFilters(0);
+  assert.equal(a.maxPrice,0);
+  a.airlines.push("ZZ");a.departureTimes.morning=true;
+  assert.deepEqual(b,{stops:"all",maxPrice:0,departureTimes:{morning:false,afternoon:false,evening:false,night:false},airlines:[]});
 });

@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { X, SlidersHorizontal } from "lucide-react";
 import { formatPrice } from "../utils/formatPrice";
+import { defaultFilters } from "../utils/defaultFilters";
 
 export interface FilterState {
   stops: "all" | "non-stop" | "1-stop";
@@ -63,17 +64,7 @@ export function FilterPanel({
   };
 
   const handleReset = () => {
-    onChange({
-      stops: "all",
-      maxPrice: maxPrice || 100000,
-      departureTimes: {
-        morning: false,
-        afternoon: false,
-        evening: false,
-        night: false
-      },
-      airlines: []
-    });
+    onChange(defaultFilters(maxPrice));
   };
 
   const panelContent = (stopGroupName: string) => (
